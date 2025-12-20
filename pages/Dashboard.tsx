@@ -1,96 +1,62 @@
+
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import StatCard from '../components/StatCard';
 import { candidates } from '../services/mockData';
 import { Stage } from '../types';
+import { Zap, Users, Award, CheckCircle } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
 
-  // Derived Stats
   const activeCandidates = candidates.filter(c => c.stage !== Stage.Rejected && c.stage !== Stage.Onboarded).length;
-  const interviewsScheduled = 5; // Matches mock data available slots usage or hardcoded for demo
+  const interviewsScheduled = 5; 
   const offersReleased = candidates.filter(c => c.stage === Stage.Offer).length;
   const totalOnboarded = candidates.filter(c => c.stage === Stage.Onboarded).length;
 
-  // Chart Data Preparation
   const pipelineData = [
     { name: 'Screening', value: candidates.filter(c => c.stage === Stage.Screening).length },
-    { name: 'L1 Round', value: candidates.filter(c => c.stage === Stage.L1).length },
-    { name: 'L2 Round', value: candidates.filter(c => c.stage === Stage.L2).length },
-    { name: 'HR Round', value: candidates.filter(c => c.stage === Stage.HR).length },
-    { name: 'Offer', value: candidates.filter(c => c.stage === Stage.Offer).length },
+    { name: 'Tech Rounds', value: candidates.filter(c => [Stage.L1, Stage.L2].includes(c.stage)).length },
+    { name: 'Final Check', value: candidates.filter(c => c.stage === Stage.L3).length },
+    { name: 'Offers', value: candidates.filter(c => c.stage === Stage.Offer).length },
   ];
 
-  const COLORS = ['#94a3b8', '#60a5fa', '#3b82f6', '#2563eb', '#10b981'];
+  const COLORS = ['#6366f1', '#8b5cf6', '#a855f7', '#10b981'];
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6">
       <div className="flex justify-between items-end">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Overview</h1>
-          <p className="text-gray-500 mt-1">Welcome back. Here is your daily recruitment summary.</p>
+          <h1 className="text-2xl font-black text-gray-900 tracking-tight uppercase">Talent Control Center</h1>
+          <p className="text-[10px] text-gray-500 font-black uppercase tracking-widest mt-1 opacity-60">Real-time performance metrics</p>
         </div>
-        <button 
-          onClick={() => navigate('/candidates')}
-          className="bg-yellow-400 text-gray-900 px-4 py-2 rounded-lg font-semibold hover:bg-yellow-500 transition-colors shadow-sm text-sm"
-        >
-          + Add Candidate
-        </button>
       </div>
 
-      {/* KPI Cards - Clickable for navigation */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard 
-          label="Active Candidates" 
-          value={activeCandidates} 
-          iconName="Users" 
-          trend="12%" 
-          trendUp={true} 
-          onClick={() => navigate('/candidates')}
-        />
-        <StatCard 
-          label="Interviews Today" 
-          value={interviewsScheduled} 
-          iconName="Calendar" 
-          trend="5%" 
-          trendUp={true} 
-          onClick={() => navigate('/scheduling')}
-        />
-        <StatCard 
-          label="Offers Released" 
-          value={offersReleased} 
-          iconName="Award" 
-          trend="2%" 
-          trendUp={true} 
-          onClick={() => navigate('/candidates')} 
-        />
-        <StatCard 
-          label="Total Onboarded" 
-          value={totalOnboarded} 
-          iconName="CheckCircle" 
-          trend="0%" 
-          trendUp={false} 
-          onClick={() => navigate('/analytics')}
-        />
+        <StatCard label="Active Pipeline" value={activeCandidates} iconName="Users" trend="12.4%" trendUp={true} onClick={() => navigate('/candidates')} />
+        <StatCard label="Evaluations Today" value={interviewsScheduled} iconName="Zap" trend="5.1%" trendUp={true} onClick={() => navigate('/scheduling')} />
+        <StatCard label="Offers Pending" value={offersReleased} iconName="Award" trend="2.3%" trendUp={true} onClick={() => navigate(`/candidates?stage=${Stage.Offer}`)} />
+        <StatCard label="Successful Hires" value={totalOnboarded} iconName="CheckCircle" trend="0%" trendUp={false} onClick={() => navigate(`/candidates?stage=${Stage.Onboarded}`)} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Pipeline Chart */}
-        <div className="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-          <h2 className="text-lg font-bold text-gray-800 mb-6">Hiring Pipeline</h2>
-          <div className="h-80">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-8 bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100">
+          <div className="flex justify-between items-center mb-8">
+            <h2 className="text-xs font-black text-gray-900 uppercase tracking-[0.2em]">Pipeline Velocity</h2>
+            <div className="flex gap-4">
+               <div className="flex items-center gap-1.5 text-[9px] font-black uppercase text-indigo-500"><div className="w-2 h-2 bg-indigo-500 rounded-full" /> Load</div>
+               <div className="flex items-center gap-1.5 text-[9px] font-black uppercase text-emerald-500"><div className="w-2 h-2 bg-emerald-500 rounded-full" /> Output</div>
+            </div>
+          </div>
+          <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={pipelineData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#6b7280', fontSize: 12}} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{fill: '#6b7280', fontSize: 12}} />
-                <Tooltip 
-                  cursor={{fill: '#f9fafb'}}
-                  contentStyle={{borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}}
-                />
-                <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+              <BarChart data={pipelineData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f8fafc" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 10, fontWeight: 900}} dy={10} />
+                <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 10, fontWeight: 900}} allowDecimals={false} />
+                <Tooltip cursor={{fill: '#f8fafc'}} contentStyle={{borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)'}} />
+                <Bar dataKey="value" radius={[6, 6, 0, 0]} barSize={40}>
                   {pipelineData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                   ))}
@@ -100,47 +66,39 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Recent Activity / Shortcuts */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col">
-          <h2 className="text-lg font-bold text-gray-800 mb-4">Quick Actions</h2>
-          <div className="grid grid-cols-2 gap-4 flex-1">
-            <button 
-              onClick={() => navigate('/candidates')}
-              className="flex flex-col items-center justify-center p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors border border-gray-100 group"
-            >
-              <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mb-2 text-blue-600 group-hover:scale-110 transition-transform">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+        <div className="lg:col-span-4 bg-[#1a1c23] p-8 rounded-[2.5rem] shadow-2xl flex flex-col justify-between overflow-hidden relative group">
+           <div className="absolute -right-20 -top-20 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl group-hover:bg-indigo-500/30 transition-all" />
+           <div className="relative z-10 space-y-8">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-indigo-500/20 rounded-2xl text-indigo-400"><Zap className="w-6 h-6" /></div>
+                <h2 className="font-black text-lg text-white tracking-tight uppercase">Quick Access</h2>
               </div>
-              <span className="text-sm font-medium text-gray-700">Add Candidate</span>
-            </button>
-            <button 
-              onClick={() => navigate('/scheduling')}
-              className="flex flex-col items-center justify-center p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors border border-gray-100 group"
-            >
-              <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center mb-2 text-purple-600 group-hover:scale-110 transition-transform">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              
+              <div className="space-y-3">
+                 <button onClick={() => navigate('/scheduling')} className="w-full flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/10 hover:bg-white/10 transition-all">
+                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Schedule Evaluation</span>
+                    <Zap className="w-4 h-4 text-indigo-500" />
+                 </button>
+                 <button onClick={() => navigate('/availability')} className="w-full flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/10 hover:bg-white/10 transition-all">
+                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">View Panels</span>
+                    <Users className="w-4 h-4 text-emerald-500" />
+                 </button>
+                 <button onClick={() => navigate('/analytics')} className="w-full flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/10 hover:bg-white/10 transition-all">
+                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">View Insights</span>
+                    <Award className="w-4 h-4 text-amber-500" />
+                 </button>
               </div>
-              <span className="text-sm font-medium text-gray-700">Schedule Interview</span>
-            </button>
-            <button 
-              onClick={() => navigate('/screening')}
-              className="flex flex-col items-center justify-center p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors border border-gray-100 group"
-            >
-               <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center mb-2 text-green-600 group-hover:scale-110 transition-transform">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+           </div>
+           
+           <div className="relative z-10 pt-6 mt-6 border-t border-white/5">
+              <div className="flex justify-between items-center text-white mb-2">
+                 <span className="text-[9px] font-black uppercase text-gray-500 tracking-[0.2em]">Efficiency Rating</span>
+                 <span className="text-xs font-black">98.2%</span>
               </div>
-              <span className="text-sm font-medium text-gray-700">Screening</span>
-            </button>
-            <button 
-              onClick={() => navigate('/analytics')}
-              className="flex flex-col items-center justify-center p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors border border-gray-100 group"
-            >
-               <div className="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center mb-2 text-orange-600 group-hover:scale-110 transition-transform">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <div className="w-full h-1 bg-white/10 rounded-full overflow-hidden">
+                 <div className="w-[98%] h-full bg-indigo-500" />
               </div>
-              <span className="text-sm font-medium text-gray-700">Analytics Report</span>
-            </button>
-          </div>
+           </div>
         </div>
       </div>
     </div>

@@ -1,97 +1,150 @@
-import React from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
+
+import React, { useState } from 'react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Cell, Legend } from 'recharts';
+import { Mail, Send, Bell, TrendingUp, Filter, CheckCircle, Zap, FastForward, UserMinus } from 'lucide-react';
 
 const Analytics: React.FC = () => {
-  const hiringVelocityData = [
-    { name: 'Week 1', apps: 40, hires: 2 },
-    { name: 'Week 2', apps: 55, hires: 3 },
-    { name: 'Week 3', apps: 35, hires: 5 },
-    { name: 'Week 4', apps: 80, hires: 8 },
-    { name: 'Week 5', apps: 60, hires: 6 },
+  const [view, setView] = useState('Month');
+  
+  // Pipeline Velocity Data: Processed vs Hired
+  const velocityData = [
+    { name: 'Mon', processed: 25, hired: 2 },
+    { name: 'Tue', processed: 42, hired: 3 },
+    { name: 'Wed', processed: 38, hired: 5 },
+    { name: 'Thu', processed: 45, hired: 1 },
+    { name: 'Fri', processed: 52, hired: 4 },
   ];
 
   const sourceData = [
-    { name: 'Mon', value: 12 },
-    { name: 'Tue', value: 19 },
-    { name: 'Wed', value: 15 },
-    { name: 'Thu', value: 25 },
-    { name: 'Fri', value: 32 },
-    { name: 'Sat', value: 10 },
-    { name: 'Sun', value: 5 },
+    { name: 'LinkedIn', value: 45 },
+    { name: 'Referral', value: 30 },
+    { name: 'Direct', value: 15 },
+    { name: 'Naukri', value: 10 },
   ];
+
+  const COLORS = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444'];
+
+  const handleSendRejectionSummary = () => {
+    alert("Weekly Rejection Summary sent to HR (hr-ops@hireflow.com). Candidates have been queued for automated email notifications.");
+  };
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-800">Recruitment Analytics</h1>
-      <p className="text-gray-500">Deep dive into hiring efficiency and funnel metrics.</p>
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight uppercase tracking-widest">Pipeline Performance</h1>
+          <p className="text-sm text-gray-500 font-medium">Throughput intelligence and conversion metrics.</p>
+        </div>
+        <div className="flex gap-2">
+           <button onClick={() => setView('Week')} className={`px-6 py-3 rounded-2xl text-[11px] font-black uppercase tracking-widest transition-all ${view === 'Week' ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-100' : 'bg-white text-gray-600 border border-gray-100 hover:bg-gray-50'}`}>Weekly View</button>
+           <button onClick={() => setView('Month')} className={`px-6 py-3 rounded-2xl text-[11px] font-black uppercase tracking-widest transition-all ${view === 'Month' ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-100' : 'bg-white text-gray-600 border border-gray-100 hover:bg-gray-50'}`}>Monthly View</button>
+        </div>
+      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        {/* Hiring Velocity */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-bold text-gray-800">Hiring Velocity</h2>
-            <select className="text-xs border-gray-300 rounded border px-2 py-1 outline-none">
-              <option>Last Month</option>
-              <option>Last Quarter</option>
-            </select>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 bg-white p-10 rounded-[3rem] border border-gray-100 shadow-sm">
+          <div className="flex justify-between items-center mb-10">
+            <div>
+               <h2 className="text-xl font-black text-gray-900 tracking-tight uppercase">Velocity: Intake vs Hire</h2>
+               <p className="text-xs text-gray-400 font-bold mt-1">Comparing processed candidate volume against conversion.</p>
+            </div>
+            <div className="flex items-center gap-2 text-emerald-500 font-black text-xs bg-emerald-50 px-4 py-2 rounded-2xl border border-emerald-100">
+              <TrendingUp className="w-4 h-4" /> +14.2% Hire Efficiency
+            </div>
           </div>
-          <div className="h-72">
+          <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={hiringVelocityData} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                <XAxis dataKey="name" tick={{fill: '#9ca3af', fontSize: 12}} axisLine={false} tickLine={false} dy={10} />
-                <YAxis tick={{fill: '#9ca3af', fontSize: 12}} axisLine={false} tickLine={false} />
-                <Tooltip 
-                  contentStyle={{borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}}
-                />
-                <Line type="monotone" dataKey="apps" stroke="#60a5fa" strokeWidth={3} dot={{r: 4}} name="Applications" />
-                <Line type="monotone" dataKey="hires" stroke="#10b981" strokeWidth={3} dot={{r: 4}} name="Hires" />
+              <LineChart data={velocityData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 11, fontWeight: 900}} dy={15} />
+                <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 11, fontWeight: 900}} allowDecimals={false} />
+                <Tooltip contentStyle={{borderRadius: '24px', border: 'none', boxShadow: '0 30px 60px -12px rgba(0,0,0,0.1)'}} />
+                <Legend iconType="circle" wrapperStyle={{paddingTop: '20px', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase'}} />
+                <Line name="Processed Profiles" type="monotone" dataKey="processed" stroke="#4f46e5" strokeWidth={5} dot={{r: 6, fill: '#4f46e5', strokeWidth: 3, stroke: '#fff'}} />
+                <Line name="Successfully Hired" type="monotone" dataKey="hired" stroke="#10b981" strokeWidth={5} dot={{r: 6, fill: '#10b981', strokeWidth: 3, stroke: '#fff'}} />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Application Volume Trend */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-          <h2 className="text-lg font-bold text-gray-800 mb-6">Daily Application Volume</h2>
-          <div className="h-72">
-             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={sourceData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.8}/>
-                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#9ca3af', fontSize: 12}} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{fill: '#9ca3af', fontSize: 12}} />
-                <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#e5e7eb" />
-                <Tooltip />
-                <Area type="monotone" dataKey="value" stroke="#f59e0b" fillOpacity={1} fill="url(#colorValue)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+        <div className="bg-[#1a1c23] p-10 rounded-[3rem] text-white shadow-2xl flex flex-col justify-between overflow-hidden relative group">
+           <div className="absolute -right-20 -top-20 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl" />
+           <div className="relative z-10">
+              <div className="flex items-center gap-4 mb-8">
+                <div className="p-4 bg-indigo-500/20 rounded-3xl text-indigo-400"><Bell className="w-8 h-8" /></div>
+                <h2 className="font-black text-2xl tracking-tight uppercase">System Status</h2>
+              </div>
+              <p className="text-sm text-gray-400 mb-10 leading-relaxed font-bold">HR Operational tasks are ready for execution based on recent cycle activity.</p>
+              
+              <div className="space-y-6">
+                 <button 
+                  onClick={handleSendRejectionSummary}
+                  className="w-full flex items-center justify-between p-5 bg-white/5 rounded-3xl border border-white/10 group/item hover:bg-white/10 transition-all text-left"
+                 >
+                    <div>
+                       <span className="text-xs font-black text-white uppercase tracking-widest block">Rejection Summary</span>
+                       <span className="text-[10px] text-gray-500 font-bold">Queue: 12 Profiles</span>
+                    </div>
+                    <UserMinus className="w-5 h-5 text-rose-500" />
+                 </button>
+                 
+                 <div className="flex items-center justify-between p-5 bg-white/5 rounded-3xl border border-white/10 opacity-50 cursor-not-allowed">
+                    <span className="text-xs font-black text-gray-400 uppercase tracking-widest">Archive Sync</span>
+                    <div className="w-12 h-6 bg-emerald-500/20 rounded-full relative">
+                       <div className="absolute right-1 top-1 w-4 h-4 bg-emerald-500 rounded-full"></div>
+                    </div>
+                 </div>
+              </div>
+           </div>
+           
+           <button className="relative z-10 w-full mt-10 bg-indigo-600 py-6 rounded-[2.5rem] font-black text-xs uppercase tracking-[0.3em] flex items-center justify-center gap-3 hover:bg-indigo-500 transition-all active:scale-95 shadow-2xl shadow-indigo-500/20">
+             <Send className="w-4 h-4" /> Global Sync
+           </button>
         </div>
 
-      </div>
+        <div className="bg-white p-10 rounded-[3rem] border border-gray-100 shadow-sm flex flex-col">
+           <div className="flex items-center gap-3 mb-10">
+              <Filter className="w-6 h-6 text-indigo-500" />
+              <h2 className="text-xl font-black text-gray-900 tracking-tight uppercase tracking-widest">Sourcing Mix</h2>
+           </div>
+           <div className="h-64 flex-1">
+              <ResponsiveContainer width="100%" height="100%">
+                 <BarChart data={sourceData} layout="vertical">
+                    <XAxis type="number" hide />
+                    <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 11, fontWeight: 900}} width={100} />
+                    <Tooltip cursor={{fill: 'transparent'}} />
+                    <Bar dataKey="value" radius={[0, 16, 16, 0]} barSize={24}>
+                       {sourceData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                       ))}
+                    </Bar>
+                 </BarChart>
+              </ResponsiveContainer>
+           </div>
+        </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-          <h3 className="text-gray-500 font-medium text-sm">Avg. Time to Hire</h3>
-          <p className="text-3xl font-bold text-gray-800 mt-2">24 Days</p>
-          <p className="text-green-600 text-sm mt-1">↓ 3 days from last month</p>
-        </div>
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-          <h3 className="text-gray-500 font-medium text-sm">Offer Acceptance Rate</h3>
-          <p className="text-3xl font-bold text-gray-800 mt-2">78%</p>
-          <p className="text-red-600 text-sm mt-1">↓ 2% from last month</p>
-        </div>
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-          <h3 className="text-gray-500 font-medium text-sm">Cost Per Hire</h3>
-          <p className="text-3xl font-bold text-gray-800 mt-2">$1,250</p>
-          <p className="text-green-600 text-sm mt-1">Stable</p>
+        <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-8">
+           <div className="bg-white p-10 rounded-[2.5rem] border border-gray-100 flex flex-col justify-center items-center text-center shadow-sm">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-4">Pipeline Load</p>
+              <p className="text-6xl font-black text-indigo-600">204</p>
+              <div className="mt-4 text-[11px] font-black text-emerald-500 flex items-center gap-2 px-4 py-1.5 bg-emerald-50 rounded-full">
+                 <CheckCircle className="w-4 h-4" /> Balanced
+              </div>
+           </div>
+           <div className="bg-white p-10 rounded-[2.5rem] border border-gray-100 flex flex-col justify-center items-center text-center shadow-sm">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-4">Cycles Cleared</p>
+              <p className="text-6xl font-black text-emerald-500">14</p>
+              <p className="mt-4 text-[11px] font-black text-slate-400 uppercase tracking-[0.1em] flex items-center gap-2">
+                <FastForward className="w-4 h-4 text-emerald-400" /> +2 High Speed
+              </p>
+           </div>
+           <div className="bg-white p-10 rounded-[2.5rem] border border-gray-100 flex flex-col justify-center items-center text-center shadow-sm group">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-4">TA Velocity Index</p>
+              <p className="text-6xl font-black text-amber-500 group-hover:scale-110 transition-transform">98.4</p>
+              <div className="mt-4 text-[11px] font-black text-amber-600 flex items-center gap-2 bg-amber-50 px-5 py-2 rounded-full">
+                 <Zap className="w-4 h-4" /> Optimizing
+              </div>
+           </div>
         </div>
       </div>
     </div>

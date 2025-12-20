@@ -1,19 +1,13 @@
-import { GoogleGenAI } from "@google/genai";
 
-const apiKey = process.env.API_KEY || ''; // In a real app, ensure this is set safely
-// Note: Since this is a client-side demo, we assume the key is available or will handle the error gracefully if missing.
+import { GoogleGenAI, Type, GenerateContentResponse } from "@google/genai";
 
-// Initialize the Gemini client
-// We use a safe check here to avoid crashing if env is missing during pure frontend rendering
-const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
+// Always initialize the Gemini client using process.env.API_KEY directly as per guidelines
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
 export const generateResumeSummary = async (candidateText: string): Promise<string> => {
-  if (!ai) {
-    return "API Key not configured. Unable to generate summary.";
-  }
-
   try {
-    const model = 'gemini-2.5-flash';
+    // Use gemini-3-flash-preview for basic text tasks like summarization
+    const model = 'gemini-3-flash-preview';
     const prompt = `
       You are an expert HR assistant. Summarize the following candidate profile information into a concise 
       3-bullet point executive summary highlighting their key strengths, years of experience, and primary tech stack.
@@ -22,7 +16,8 @@ export const generateResumeSummary = async (candidateText: string): Promise<stri
       ${candidateText}
     `;
 
-    const response = await ai.models.generateContent({
+    // Access response.text as a property from GenerateContentResponse
+    const response: GenerateContentResponse = await ai.models.generateContent({
       model: model,
       contents: prompt,
     });
@@ -35,27 +30,31 @@ export const generateResumeSummary = async (candidateText: string): Promise<stri
 };
 
 export const generateInterviewQuestions = async (role: string, skills: string[]): Promise<string[]> => {
-  if (!ai) {
-    return ["Tell us about yourself.", "What are your strengths?", "Describe a challenge you overcame."];
-  }
-
   try {
-    const model = 'gemini-2.5-flash';
+    // Fix: Using gemini-3-pro-preview for complex technical tasks as per guidelines
+    const model = 'gemini-3-pro-preview';
     const prompt = `
       Generate 5 technical interview questions for a ${role} position.
       The candidate specializes in: ${skills.join(', ')}.
-      Return ONLY a JSON array of strings. Do not include markdown formatting.
     `;
 
-    const response = await ai.models.generateContent({
+    // Use responseSchema for reliable JSON output and Type enum from @google/genai
+    const response: GenerateContentResponse = await ai.models.generateContent({
       model: model,
       contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.STRING,
+          },
+        },
+      },
     });
     
-    // Clean up potential markdown code blocks from response
-    let cleanText = response.text.replace(/```json/g, '').replace(/```/g, '').trim();
-    
-    return JSON.parse(cleanText);
+    // Access .text property and parse the JSON string result
+    return JSON.parse(response.text || '[]');
   } catch (error) {
     console.error("Gemini API Error:", error);
     return ["Tell us about yourself.", "What are your strengths?", "Describe a challenge you overcame."];
