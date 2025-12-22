@@ -1,15 +1,31 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Search, Briefcase, Clock, ShieldCheck, Star, User
 } from 'lucide-react';
-import { candidates } from '../services/mockData';
-import { Stage, Priority } from '../types';
+import { candidateApi } from '../services/api';
+import { Stage, Priority, Candidate } from '../types';
 
 const Screening: React.FC = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCandidates = async () => {
+      try {
+        const data = await candidateApi.getAll();
+        setCandidates(data);
+      } catch (error) {
+        console.error('Failed to fetch candidates:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchCandidates();
+  }, []);
   
   // Filter ONLY candidates in the Screening stage
   const screeningCandidates = candidates.filter(c => 

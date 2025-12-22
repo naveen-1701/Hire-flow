@@ -1,22 +1,48 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Clock, User, CheckCircle2, Calendar as CalendarIcon, 
   Mail, Video, BellRing, Info, ShieldCheck, Briefcase, Star, Send, ExternalLink, X, ChevronRight
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { interviewSlots, candidates, mockInterviews } from '../services/mockData';
+import { slotsApi, candidateApi, interviewApi } from '../services/api';
 import { InterviewSlot, ScreeningType, Candidate, Interview } from '../types';
 
 const Scheduling: React.FC = () => {
   const [searchParams] = useSearchParams();
   const preSelectedId = searchParams.get('candidateId');
 
-  const [interviews, setInterviews] = useState<Interview[]>(mockInterviews);
-  const [selectedCandidateId, setSelectedCandidateId] = useState<string>(preSelectedId || (candidates.length > 0 ? candidates[0].id : ''));
+  const [interviews, setInterviews] = useState<Interview[]>([]);
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [interviewSlots, setInterviewSlots] = useState<InterviewSlot[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedCandidateId, setSelectedCandidateId] = useState<string>(preSelectedId || '');
   const [roundType, setRoundType] = useState<ScreeningType>('IS');
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [isScheduling, setIsScheduling] = useState(false);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [candidatesData, slotsData, interviewsData] = await Promise.all([
+          candidateApi.getAll(),
+          slotsApi.getAvailable(),
+          interviewApi.getAll()
+        ]);
+        setCandidates(candidatesData);
+        setInterviewSlots(slotsData);
+        setInterviews(interviewsData);
+        if (!preSelectedId && candidatesData.length > 0) {
+          setSelectedCandidateId(candidatesData[0].id);
+        }
+      } catch (error) {
+        console.error('Failed to fetch data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, [preSelectedId]);
 
   const selectedCandidate = candidates.find(c => c.id === selectedCandidateId);
   
@@ -26,14 +52,13 @@ const Scheduling: React.FC = () => {
     (s.skillset === 'All' || s.skillset === selectedCandidate?.skillset)
   );
 
-  const handleSchedule = () => {
+  const handleSchedule = async () => {
     const slot = interviewSlots.find(s => s.id === selectedSlotId);
     if (!slot || !selectedCandidate) return;
 
     setIsScheduling(true);
-    setTimeout(() => {
-      const newInterview: Interview = {
-        id: `INT-${Math.floor(100 + Math.random() * 900)}`,
+    try {
+      const newInterview = await interviewApi.schedule({
         candidateId: selectedCandidate.id,
         candidateName: selectedCandidate.name,
         candidateEmail: selectedCandidate.email,
@@ -41,17 +66,17 @@ const Scheduling: React.FC = () => {
         date: slot.date,
         time: slot.timeStart,
         roundType: roundType,
-        status: 'Scheduled',
-        meetingLink: `https://teams.microsoft.com/l/meetup-join/hireflow-${Math.random().toString(36).substring(7)}`,
-        candidateReminderSent: false,
-        panelistReminderSent: false,
-      };
+      });
 
       setInterviews([newInterview, ...interviews]);
       setSelectedSlotId(null);
-      setIsScheduling(false);
       alert(`INVITE SENT: Teams meeting link and interview details dispatched to ${selectedCandidate.email}. Candidate 24h reminder and Panelist morning-of reminder are now queued.`);
-    }, 1200);
+    } catch (error) {
+      console.error('Failed to schedule interview:', error);
+      alert('Failed to schedule interview. Please try again.');
+    } finally {
+      setIsScheduling(false);
+    }
   };
 
   return (

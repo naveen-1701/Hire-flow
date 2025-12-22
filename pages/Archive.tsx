@@ -1,13 +1,29 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Download, Trash2, RotateCcw } from 'lucide-react';
-import { candidates } from '../services/mockData';
-import { Stage } from '../types';
+import { candidateApi } from '../services/api';
+import { Stage, Candidate } from '../types';
 
 const Archive: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchArchived = async () => {
+      try {
+        const data = await candidateApi.getArchived();
+        setCandidates(data);
+      } catch (error) {
+        console.error('Failed to fetch archived candidates:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchArchived();
+  }, []);
+
   const archived = candidates.filter(c => 
-    (c.stage === Stage.Rejected || new Date(c.appliedDate) < new Date(Date.now() - 180 * 24 * 60 * 60 * 1000)) &&
     c.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
@@ -16,7 +32,7 @@ const Archive: React.FC = () => {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Recruitment Archive</h1>
-          <p className="text-sm text-gray-500">Historical records of rejected or inactive candidates (>6 months).</p>
+          <p className="text-sm text-gray-500">Historical records of rejected or inactive candidates (over 6 months).</p>
         </div>
         <button className="bg-white border border-gray-200 text-gray-600 px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 hover:bg-gray-50 transition-all">
           <Download className="w-4 h-4" /> Export Archive

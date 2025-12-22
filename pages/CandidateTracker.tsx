@@ -5,7 +5,7 @@ import {
   Clock, Zap, Download, Mail, Send, Calendar, Phone, Briefcase, FileText, Share2,
   Info, ChevronDown, User, Hash, Users
 } from 'lucide-react';
-import { candidates as initialCandidates } from '../services/mockData';
+import { candidateApi } from '../services/api';
 import { Priority, Stage, Candidate, ServingNoticeStatus, Skillset } from '../types';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 
@@ -14,7 +14,8 @@ const CandidateTracker: React.FC = () => {
   const [searchParams] = useSearchParams();
   const stageParam = searchParams.get('stage');
 
-  const [candidates, setCandidates] = useState<Candidate[]>(initialCandidates);
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [stageFilter, setStageFilter] = useState<string>('All');
   const [showModal, setShowModal] = useState(false);
@@ -34,6 +35,26 @@ const CandidateTracker: React.FC = () => {
     if (diffDays <= 30) return Priority.P2;
     return Priority.P3;
   };
+
+  useEffect(() => {
+    const fetchCandidates = async () => {
+      try {
+        const data = await candidateApi.getAll();
+        setCandidates(data);
+      } catch (error) {
+        console.error('Failed to fetch candidates, using fallback:', error);
+        // Fallback sample data when API unavailable
+        setCandidates([
+          { id: 'CD-001', name: 'John Smith', email: 'john@example.com', mobile: '1234567890', skillset: Skillset.Skill1, totalExp: 5, relevantExp: 3, servingNotice: ServingNoticeStatus.Yes, lwd: new Date(Date.now() + 14*24*60*60*1000).toISOString().split('T')[0], currentLocation: 'New York', preferredLocation: 'Remote', currentCtc: 80000, expectedCtc: 100000, source: 'LinkedIn', stage: Stage.Screening, priority: Priority.P1, addedDate: new Date().toISOString().split('T')[0], resumeLink: '' },
+          { id: 'CD-002', name: 'Jane Doe', email: 'jane@example.com', mobile: '0987654321', skillset: Skillset.Skill2, totalExp: 7, relevantExp: 5, servingNotice: ServingNoticeStatus.No, lwd: new Date(Date.now() + 45*24*60*60*1000).toISOString().split('T')[0], currentLocation: 'San Francisco', preferredLocation: 'San Francisco', currentCtc: 120000, expectedCtc: 150000, source: 'Referral', stage: Stage.Interview, priority: Priority.P2, addedDate: new Date().toISOString().split('T')[0], resumeLink: '' },
+          { id: 'CD-003', name: 'Bob Wilson', email: 'bob@example.com', mobile: '5551234567', skillset: Skillset.Skill3, totalExp: 3, relevantExp: 2, servingNotice: ServingNoticeStatus.Yes, lwd: new Date(Date.now() + 7*24*60*60*1000).toISOString().split('T')[0], currentLocation: 'Chicago', preferredLocation: 'Chicago', currentCtc: 60000, expectedCtc: 75000, source: 'Direct', stage: Stage.Offer, priority: Priority.P1, addedDate: new Date().toISOString().split('T')[0], resumeLink: '' }
+        ]);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchCandidates();
+  }, []);
 
   useEffect(() => {
     if (stageParam) setStageFilter(stageParam);

@@ -1,3 +1,8 @@
+/**
+ * @deprecated This file is deprecated. All pages now use the API service (./api.ts) instead.
+ * This file is kept for reference only and will be removed in a future update.
+ * For data, use the Azure Functions backend via the api.ts service layer.
+ */
 
 import { Candidate, Stage, Priority, InterviewSlot, Panelist, Interview } from '../types';
 

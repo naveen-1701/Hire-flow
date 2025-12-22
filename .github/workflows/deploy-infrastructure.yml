@@ -1,0 +1,91 @@
+# Azure Infrastructure Deployment Pipeline
+# This workflow deploys the Azure infrastructure using Bicep
+
+name: Deploy Azure Infrastructure
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - staging
+          - prod
+      location:
+        description: 'Azure region'
+        required: true
+        default: 'eastus'
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy-infrastructure:
+    runs-on: ubuntu-latest
+    name: Deploy Infrastructure
+    environment: ${{ github.event.inputs.environment }}
+    
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Create Resource Group
+        uses: azure/cli@v2
+        with:
+          azcliversion: latest
+          inlineScript: |
+            az group create \
+              --name rg-hireflow-${{ github.event.inputs.environment }} \
+              --location ${{ github.event.inputs.location }}
+
+      - name: Deploy Bicep Template
+        uses: azure/arm-deploy@v2
+        with:
+          subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          resourceGroupName: rg-hireflow-${{ github.event.inputs.environment }}
+          template: ./infra/main.bicep
+          parameters: >-
+            location=${{ github.event.inputs.location }}
+            environment=${{ github.event.inputs.environment }}
+            baseName=hireflow
+          failOnStdErr: false
+
+      - name: Get Deployment Outputs
+        id: deployment
+        uses: azure/cli@v2
+        with:
+          azcliversion: latest
+          inlineScript: |
+            OUTPUTS=$(az deployment group show \
+              --name main \
+              --resource-group rg-hireflow-${{ github.event.inputs.environment }} \
+              --query properties.outputs)
+            echo "Static Web App URL: $(echo $OUTPUTS | jq -r '.staticWebAppUrl.value')"
+            echo "Function App URL: $(echo $OUTPUTS | jq -r '.functionAppUrl.value')"
+            echo "Cosmos DB Endpoint: $(echo $OUTPUTS | jq -r '.cosmosDbEndpoint.value')"
+
+      - name: Deployment Summary
+        run: |
+          echo "## 🚀 Infrastructure Deployment Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Environment: ${{ github.event.inputs.environment }}" >> $GITHUB_STEP_SUMMARY
+          echo "### Region: ${{ github.event.inputs.location }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Resources deployed:" >> $GITHUB_STEP_SUMMARY
+          echo "- Azure Static Web Apps (Free tier)" >> $GITHUB_STEP_SUMMARY
+          echo "- Azure Functions (Consumption plan)" >> $GITHUB_STEP_SUMMARY
+          echo "- Azure Cosmos DB (Free tier)" >> $GITHUB_STEP_SUMMARY
+          echo "- Azure Application Insights" >> $GITHUB_STEP_SUMMARY
+          echo "- Azure Storage Account" >> $GITHUB_STEP_SUMMARY

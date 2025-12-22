@@ -1,12 +1,32 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Clock, Calendar, CheckCircle2, Zap, Briefcase, Plus, X, BellRing, Info } from 'lucide-react';
-import { interviewSlots as initialSlots, panelists } from '../services/mockData';
-import { InterviewSlot, ScreeningType, Skillset } from '../types';
+import { slotsApi, panelistApi } from '../services/api';
+import { InterviewSlot, ScreeningType, Skillset, Panelist } from '../types';
 
 const PanelAvailability: React.FC = () => {
-  const [slots, setSlots] = useState<InterviewSlot[]>(initialSlots);
+  const [slots, setSlots] = useState<InterviewSlot[]>([]);
+  const [panelists, setPanelists] = useState<Panelist[]>([]);
+  const [loading, setLoading] = useState(true);
   const [activePanelist, setActivePanelist] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [slotsData, panelistsData] = await Promise.all([
+          slotsApi.getAll(),
+          panelistApi.getAll()
+        ]);
+        setSlots(slotsData);
+        setPanelists(panelistsData);
+      } catch (error) {
+        console.error('Failed to fetch data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
 
   const upcomingWeekSlots = slots.filter(s => new Date(s.date) >= new Date());
   

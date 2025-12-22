@@ -1,32 +1,73 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Cell, Legend } from 'recharts';
 import { Mail, Send, Bell, TrendingUp, Filter, CheckCircle, Zap, FastForward, UserMinus } from 'lucide-react';
+import { analyticsApi, VelocityData, SourceData, AnalyticsOverview } from '../services/api';
 
 const Analytics: React.FC = () => {
-  const [view, setView] = useState('Month');
-  
-  // Pipeline Velocity Data: Processed vs Hired
-  const velocityData = [
-    { name: 'Mon', processed: 25, hired: 2 },
-    { name: 'Tue', processed: 42, hired: 3 },
-    { name: 'Wed', processed: 38, hired: 5 },
-    { name: 'Thu', processed: 45, hired: 1 },
-    { name: 'Fri', processed: 52, hired: 4 },
-  ];
+  const [view, setView] = useState<'week' | 'month'>('month');
+  const [velocityData, setVelocityData] = useState<VelocityData[]>([]);
+  const [sourceData, setSourceData] = useState<SourceData[]>([]);
+  const [overview, setOverview] = useState<AnalyticsOverview | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const sourceData = [
-    { name: 'LinkedIn', value: 45 },
-    { name: 'Referral', value: 30 },
-    { name: 'Direct', value: 15 },
-    { name: 'Naukri', value: 10 },
-  ];
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [velocity, sources, overviewData] = await Promise.all([
+          analyticsApi.getVelocityData(view === 'month' ? 'month' : 'week'),
+          analyticsApi.getSourceData(),
+          analyticsApi.getOverview()
+        ]);
+        setVelocityData(velocity);
+        setSourceData(sources);
+        setOverview(overviewData);
+      } catch (error) {
+        console.error('Failed to fetch analytics data, using fallback:', error);
+        // Fallback data when API unavailable
+        setVelocityData([
+          { name: 'Mon', processed: 25, hired: 2 },
+          { name: 'Tue', processed: 42, hired: 3 },
+          { name: 'Wed', processed: 38, hired: 5 },
+          { name: 'Thu', processed: 45, hired: 1 },
+          { name: 'Fri', processed: 52, hired: 4 }
+        ]);
+        setSourceData([
+          { name: 'LinkedIn', value: 45 },
+          { name: 'Referral', value: 30 },
+          { name: 'Direct', value: 15 },
+          { name: 'Naukri', value: 10 }
+        ]);
+        setOverview({ pipelineLoad: 42, cyclesCleared: 156, velocityIndex: 87, hireEfficiency: 34 });
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, [view]);
 
   const COLORS = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444'];
 
-  const handleSendRejectionSummary = () => {
-    alert("Weekly Rejection Summary sent to HR (hr-ops@hireflow.com). Candidates have been queued for automated email notifications.");
+  const handleSendRejectionSummary = async () => {
+    try {
+      await analyticsApi.sendRejectionSummary();
+      alert("Weekly Rejection Summary sent to HR (hr-ops@hireflow.com). Candidates have been queued for automated email notifications.");
+    } catch (error) {
+      console.error('Failed to send rejection summary:', error);
+      alert("Failed to send rejection summary. Please try again.");
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading analytics...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -36,8 +77,8 @@ const Analytics: React.FC = () => {
           <p className="text-sm text-gray-500 font-medium">Throughput intelligence and conversion metrics.</p>
         </div>
         <div className="flex gap-2">
-           <button onClick={() => setView('Week')} className={`px-6 py-3 rounded-2xl text-[11px] font-black uppercase tracking-widest transition-all ${view === 'Week' ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-100' : 'bg-white text-gray-600 border border-gray-100 hover:bg-gray-50'}`}>Weekly View</button>
-           <button onClick={() => setView('Month')} className={`px-6 py-3 rounded-2xl text-[11px] font-black uppercase tracking-widest transition-all ${view === 'Month' ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-100' : 'bg-white text-gray-600 border border-gray-100 hover:bg-gray-50'}`}>Monthly View</button>
+           <button onClick={() => setView('week')} className={`px-6 py-3 rounded-2xl text-[11px] font-black uppercase tracking-widest transition-all ${view === 'week' ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-100' : 'bg-white text-gray-600 border border-gray-100 hover:bg-gray-50'}`}>Weekly View</button>
+           <button onClick={() => setView('month')} className={`px-6 py-3 rounded-2xl text-[11px] font-black uppercase tracking-widest transition-all ${view === 'month' ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-100' : 'bg-white text-gray-600 border border-gray-100 hover:bg-gray-50'}`}>Monthly View</button>
         </div>
       </div>
 
